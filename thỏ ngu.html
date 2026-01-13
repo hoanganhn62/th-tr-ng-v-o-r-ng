@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thỏ Trắng Học Toán </title>
+    <style>
+        :root { --primary: #27ae60; --text: #2c3e50; --paper: #fff; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0; height: 100vh; overflow: hidden;
+            background: #333; display: flex; justify-content: center;
+        }
+
+        #app { 
+            width: 100%; height: 100%; max-width: 800px;
+            position: relative; display: flex; flex-direction: column;
+            background: white; overflow: hidden;
+        }
+
+        /* --- 1. NỀN RỪNG --- */
+        #scene-area {
+            flex: 2; position: relative; width: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #a8e6cf 60%, #2ecc71 60%, #27ae60 100%);
+            overflow: hidden;
+        }
+        
+        /* CÂY CỐI (Đã chỉnh sửa cho TO HƠN và RẬM RẠP HƠN) */
+        .tree { 
+            position: absolute; bottom: 35%; 
+            width: 0; height: 0; 
+            /* Tăng kích thước tán cây cơ bản */
+            border-left: 50px solid transparent; 
+            border-right: 50px solid transparent; 
+            border-bottom: 140px solid #228B22; 
+            z-index: 1; 
+            filter: drop-shadow(0 10px 5px rgba(0,0,0,0.1));
+        }
+        .tree::after { 
+            /* Tăng kích thước thân cây */
+            content: ''; position: absolute; top: 140px; left: -15px; 
+            width: 30px; height: 40px; background: #8B4513; 
+        }
+        
+        /* Sắp xếp cây tạo chiều sâu (Thêm cây t5, t6) */
+        .t1 { left: -10%; transform: scale(1.5); bottom: 38%; z-index: 2;} 
+        .t2 { left: 20%; transform: scale(0.8); bottom: 45%; filter: brightness(0.9); } 
+        .t3 { left: 45%; transform: scale(1.2); bottom: 40%; } 
+        .t4 { right: 25%; transform: scale(0.9); bottom: 44%; filter: brightness(0.9); }
+        .t5 { right: 5%; transform: scale(1.6); bottom: 36%; z-index: 2;}
+        .t6 { right: -20%; transform: scale(2.2); bottom: 30%; z-index: 3; filter: brightness(1.1);} /* Cây đại thụ tiền cảnh */
+        
+        .cloud { position: absolute; top: 20px; background: #fff; width: 100px; height: 40px; border-radius: 50px; opacity: 0.8; animation: floatCloud 25s linear infinite; }
+        .cloud::after { content: ''; position: absolute; top: -20px; left: 15px; width: 50px; height: 50px; background: #fff; border-radius: 50%; }
+        @keyframes floatCloud { from {left: -150px;} to {left: 100%;} }
+
+        /* --- 2. NHÂN VẬT THỎ TRẮNG --- */
+        #hero-rabbit {
+            position: absolute; bottom: 5%; left: 5%;
+            width: 150px; height: auto; z-index: 10;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.2));
+            transition: transform 0.5s;
+        }
+
+        /* HIỆU ỨNG NHẢY */
+        .hop-in { animation: hopInLeft 1.5s ease-out forwards; }
+        .hop-out { animation: hopOutRight 1.5s ease-in forwards; }
+
+        @keyframes hopInLeft {
+            0% { transform: translateX(-300px) translateY(0); opacity: 0; }
+            20% { transform: translateX(-240px) translateY(-40px); }
+            40% { transform: translateX(-180px) translateY(0); }
+            60% { transform: translateX(-120px) translateY(-40px); }
+            80% { transform: translateX(-60px) translateY(0); }
+            90% { transform: translateX(-30px) translateY(-20px); }
+            100% { transform: translateX(0) translateY(0); opacity: 1; }
+        }
+
+        @keyframes hopOutRight {
+            0% { transform: translateX(0) translateY(0); }
+            20% { transform: translateX(60px) translateY(-40px); }
+            40% { transform: translateX(120px) translateY(0); }
+            60% { transform: translateX(180px) translateY(-40px); }
+            100% { transform: translateX(600px) translateY(0); opacity: 0; }
+        }
+
+        /* --- 3. KHU VỰC ĐỒ VẬT ĐẾM --- */
+        #items-container {
+            position: absolute; bottom: 8%; right: 5%;
+            display: flex; gap: 10px; flex-wrap: wrap; 
+            justify-content: flex-end; align-items: flex-end;
+            width: 65%; z-index: 5; padding-bottom: 20px;
+        }
+        .countable-img {
+            width: 90px; height: 90px; object-fit: contain; cursor: pointer;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));
+            animation: popUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .countable-img:active { transform: scale(1.3); }
+        @keyframes popUp { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- 4. GIAO DIỆN --- */
+        .control-panel {
+            flex: 1; background: #fff; padding: 15px; border-top: 8px solid #f1c40f;
+            display: flex; flex-direction: column; box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+        }
+        .dialog-bubble {
+            background: #fdfbf0; border: 2px dashed #f39c12; border-radius: 20px; padding: 15px;
+            text-align: center; display: flex; align-items: center; justify-content: center;
+            min-height: 80px; margin-bottom: 10px; position: relative;
+        }
+        .dialog-bubble::before {
+            content: ''; position: absolute; top: -12px; left: 60px;
+            border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 12px solid #f39c12;
+        }
+        .dialog-text { font-size: 1.3rem; color: #d35400; font-weight: bold; }
+        
+        .status-bar { display: flex; justify-content: space-between; font-weight: bold; color: #7f8c8d; margin-bottom: 10px; font-size: 0.9rem; }
+        
+        .options-bar { display: flex; justify-content: center; gap: 20px; margin-top: 10px; }
+        .ans-btn {
+            width: 75px; height: 75px; border-radius: 50%; border: none;
+            background: #f1c40f; color: #fff; font-size: 2.2rem; font-weight: 900;
+            cursor: pointer; box-shadow: 0 6px 0 #d35400; transition: transform 0.1s;
+        }
+        .ans-btn:active { transform: translateY(6px); box-shadow: none; }
+        .ans-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* OVERLAY */
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98); z-index: 999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 20px;
+        }
+        .btn-start {
+            padding: 15px 50px; font-size: 2rem; background: var(--primary); color: white;
+            border: none; border-radius: 50px; animation: pulse 1.5s infinite; 
+            box-shadow: 0 8px 0 #1e8449; cursor: pointer; margin-top: 30px;
+        }
+        @keyframes pulse { 0% {transform: scale(1);} 50% {transform: scale(1.05);} 100% {transform: scale(1);} }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="screen-start" class="overlay">
+        <h1 style="color:var(--primary); margin:0; font-size: 2.5rem;">THỎ TRẮNG HỌC TOÁN</h1>
+        <p style="font-size:1.3rem; color:#555">Bài tập đếm số (1-5)</p>
+        <div style="font-size: 5rem;">🐇</div>
+        <button class="btn-start" onclick="startGame()">BẮT ĐẦU</button>
+        <p style="font-size:0.9rem; color:#888; margin-top:20px">*Bật loa để nghe Thỏ nói</p>
+    </div>
+
+    <div id="screen-game" class="hidden" style="height:100%; display:flex; flex-direction:column">
+        <div id="scene-area">
+            <div class="cloud" style="left: 10%; animation-duration: 25s"></div>
+            <div class="cloud" style="left: 60%; top: 50px; animation-duration: 30s"></div>
+            
+            <div class="tree t1"></div>
+            <div class="tree t2"></div>
+            <div class="tree t3"></div>
+            <div class="tree t4"></div>
+            <div class="tree t5"></div>
+            <div class="tree t6"></div>
+
+            <svg id="hero-rabbit" viewBox="0 -40 200 260" xmlns="http://www.w3.org/2000/svg">
+                <g>
+                    <ellipse cx="60" cy="190" rx="15" ry="10" fill="#f0f0f0"/>
+                    <path d="M 60 180 L 60 160" stroke="#f0f0f0" stroke-width="12" stroke-linecap="round"/>
+
+                    <ellipse cx="140" cy="190" rx="12" ry="8" fill="#f0f0f0"/>
+                    <path d="M 140 180 L 140 150" stroke="#f0f0f0" stroke-width="10" stroke-linecap="round"/>
+
+                    <ellipse cx="100" cy="150" rx="60" ry="45" fill="#ffffff" stroke="#eee" stroke-width="2"/>
+                    
+                    <circle cx="45" cy="140" r="15" fill="#ffffff" stroke="#eee"/>
+
+                    <ellipse cx="80" cy="195" rx="20" ry="12" fill="#ffffff" stroke="#eee" stroke-width="2"/>
+                    <path d="M 80 185 Q 70 160 90 150" stroke="#ffffff" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+                    <ellipse cx="160" cy="195" rx="15" ry="10" fill="#ffffff" stroke="#eee" stroke-width="2"/>
+                    <path d="M 160 185 L 155 150" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+
+                    <circle cx="150" cy="90" r="45" fill="#ffffff" stroke="#eee" stroke-width="2"/>
+                    
+                    <ellipse cx="130" cy="30" rx="12" ry="40" fill="#ffffff" stroke="#eee" stroke-width="2" transform="rotate(-10 130 90)"/>
+                    <ellipse cx="130" cy="30" rx="6" ry="30" fill="#ffcdd2" transform="rotate(-10 130 90)"/>
+                    <ellipse cx="170" cy="30" rx="12" ry="40" fill="#ffffff" stroke="#eee" stroke-width="2" transform="rotate(10 170 90)"/>
+                    <ellipse cx="170" cy="30" rx="6" ry="30" fill="#ffcdd2" transform="rotate(10 170 90)"/>
+
+                    <circle cx="140" cy="80" r="5" fill="#333"/>
+                    <circle cx="170" cy="80" r="5" fill="#333"/>
+                    <ellipse cx="155" cy="95" rx="6" ry="4" fill="#ff8a80"/>
+                    <path d="M 150 105 Q 155 110 160 105" stroke="#333" stroke-width="2" fill="none"/>
+                    <ellipse cx="135" cy="100" rx="8" ry="4" fill="#ffcdd2" opacity="0.5"/>
+                    <ellipse cx="175" cy="100" rx="8" ry="4" fill="#ffcdd2" opacity="0.5"/>
+                </g>
+            </svg>
+            
+            <div id="items-container"></div>
+        </div>
+
+        <div class="control-panel">
+            <div class="status-bar">
+                <span id="q-counter">Câu: 1/5</span>
+                <span>Điểm: <span id="score-display" style="color:#27ae60">0</span></span>
+            </div>
+            <div class="dialog-bubble">
+                <div id="narrator-text" class="dialog-text">...</div>
+            </div>
+            <div class="action-area">
+                <div class="prompt-msg">Bé chọn số lượng đúng:</div>
+                <div id="buttons-container" class="options-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-end" class="overlay hidden">
+        <h1 style="color:#f39c12">KẾT QUẢ</h1>
+        <div style="font-size: 5rem;">🏆</div>
+        <h2 id="final-msg" style="color:#27ae60; margin:10px 0;">...</h2>
+        <p style="font-size:1.5rem">Bé trả lời đúng: <strong id="final-score" style="color:red"></strong>/5 câu</p>
+        <button class="btn-start" style="background:#e74c3c; box-shadow: 0 8px 0 #c0392b; font-size: 1.5rem;" onclick="location.reload()">CHƠI LẠI</button>
+    </div>
+</div>
+
+<script>
+    // --- KHO 10 CÂU HỎI ---
+    const FULL_STORY_DB = [
+        { text: "Thỏ gặp các bạn Nấm đỏ. Bé đếm xem có mấy cây Nấm?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F344.svg", count: 3 },
+        { text: "Vườn Cà rốt ngon tuyệt. Thỏ nhổ được bao nhiêu củ nhỉ?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F955.svg", count: 4 },
+        { text: "Trên cây có các bạn Sóc. Có mấy bạn Sóc thế nhỉ?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F43F.svg", count: 2 },
+        { text: "Đàn bướm bay lượn đẹp quá. Có bao nhiêu bạn bướm?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F98B.svg", count: 5 },
+        { text: "Ô kìa! Những bông hoa hướng dương. Có mấy bông hoa?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F33B.svg", count: 3 },
+        { text: "Thỏ thấy những quả táo đỏ. Có bao nhiêu quả táo?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F34E.svg", count: 5 },
+        { text: "Có mấy chú chim xanh đang hót líu lo?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F426.svg", count: 2 },
+        { text: "Thỏ gặp bạn Ếch ộp. Có bao nhiêu bạn Ếch?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F438.svg", count: 1 },
+        { text: "Những cây thông Noel nhỏ xíu. Có mấy cây thông?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F332.svg", count: 4 },
+        { text: "Thỏ nhặt được những hạt dẻ. Có mấy hạt dẻ?", img: "https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F330.svg", count: 3 }
+    ];
+
+    let gameQuestions = [];
+    let currentScene = 0;
+    let score = 0;
+    let audioObj = null;
+    let isMoving = false;
+
+    // --- HÀM ÂM THANH ---
+    function playVoice(text, callback) {
+        if(audioObj) audioObj.pause();
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(text)}`;
+        audioObj = new Audio(url);
+        if(callback) { audioObj.onended = callback; audioObj.onerror = callback; }
+        audioObj.play().catch(e => { if(callback) callback(); });
+    }
+
+    function playSFX(type) {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (type === 'win') {
+            osc.frequency.setValueAtTime(600, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime+0.2); gain.gain.linearRampToValueAtTime(0, ctx.currentTime+0.5);
+        } else {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(150, ctx.currentTime); gain.gain.linearRampToValueAtTime(0, ctx.currentTime+0.4);
+        }
+        osc.start(); osc.stop(ctx.currentTime+0.5);
+    }
+
+    // --- LOGIC GAME ---
+    function startGame() {
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        
+        // Random chọn 5 câu từ kho 10 câu
+        gameQuestions = FULL_STORY_DB.sort(() => 0.5 - Math.random()).slice(0, 5);
+        
+        currentScene = 0;
+        score = 0;
+        document.getElementById('score-display').innerText = score;
+        
+        const rabbit = document.getElementById('hero-rabbit');
+        rabbit.classList.remove('hop-out'); 
+        rabbit.classList.add('hop-in');
+        
+        playVoice("Bé hãy giúp Thỏ đếm các bạn trong rừng nhé!", () => { loadScene(); });
+    }
+
+    function loadScene() {
+        if(currentScene >= 5) { endGame(); return; }
+        isMoving = false;
+        const data = gameQuestions[currentScene];
+        
+        document.getElementById('q-counter').innerText = `Câu: ${currentScene + 1}/5`;
+        document.getElementById('narrator-text').innerText = data.text;
+
+        const container = document.getElementById('items-container');
+        container.innerHTML = "";
+        setTimeout(() => {
+            for(let i=0; i<data.count; i++) {
+                const img = document.createElement('img'); img.src = data.img; img.className = 'countable-img';
+                img.style.animationDelay = (i * 0.1) + "s";
+                img.onclick = () => { img.style.transform = "scale(1.3)"; setTimeout(() => img.style.transform = "scale(1)", 150); };
+                container.appendChild(img);
+            }
+        }, 100);
+
+        const btnContainer = document.getElementById('buttons-container');
+        btnContainer.innerHTML = "";
+        let opts = [data.count];
+        while(opts.length < 3) { let r = Math.floor(Math.random()*5)+1; if(!opts.includes(r)) opts.push(r); }
+        opts.sort(() => Math.random() - 0.5);
+
+        opts.forEach(num => {
+            const btn = document.createElement('button'); btn.className = 'ans-btn'; btn.innerText = num;
+            btn.onclick = () => check(num, data.count, btn);
+            btnContainer.appendChild(btn);
+        });
+
+        playVoice(data.text);
+    }
+
+    function check(sel, cor, btn) {
+        if(isMoving) return;
+        isMoving = true;
+        const allBtns = document.querySelectorAll('.ans-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if(sel === cor) {
+            score++;
+            document.getElementById('score-display').innerText = score;
+            btn.style.background = "#27ae60"; 
+            playSFX('win');
+            playVoice("Chính xác! Bé giỏi quá.", () => {
+                nextLevel();
+            });
+        } else {
+            btn.style.background = "#e74c3c"; 
+            playSFX('lose');
+            playVoice("Ôi sai mất rồi. Chúng mình đi tiếp nhé!", () => {
+                nextLevel();
+            });
+        }
+    }
+
+    function nextLevel() {
+        const rabbit = document.getElementById('hero-rabbit');
+        const items = document.getElementById('items-container');
+
+        // Thỏ nhảy ra
+        rabbit.classList.remove('hop-in');
+        rabbit.classList.add('hop-out');
+        items.style.opacity = '0'; items.style.transition = 'opacity 0.5s';
+
+        setTimeout(() => {
+            currentScene++;
+            if(currentScene < 5) {
+                // Thỏ nhảy vào lại
+                rabbit.classList.remove('hop-out'); 
+                void rabbit.offsetWidth; // Reset animation
+                rabbit.classList.add('hop-in');
+                items.style.opacity = '1';
+                loadScene();
+            } else {
+                endGame();
+            }
+        }, 1500);
+    }
+
+    function endGame() {
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-end').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        
+        let msg = "";
+        if(score === 5) msg = "Bé xuất sắc quá!";
+        else if(score >= 3) msg = "Bé làm rất tốt!";
+        else msg = "Bé cố gắng thêm nhé!";
+        
+        document.getElementById('final-msg').innerText = msg;
+        playVoice(msg + " Cảm ơn bé đã chơi cùng Thỏ Trắng.");
+    }
+</script>
+</body>
+</html>
